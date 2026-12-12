@@ -25,6 +25,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.Container;
+import net.minecraft.world.Containers;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.component.CustomData;
+import edn.lakeopossmc.drivebysable.CableItems;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -53,6 +59,9 @@ public class NetworkBackupDriveBlockEntity extends BlockEntity
     private BlockPos regionSize = DEFAULT_REGION_SIZE;
     private int regionRotation;
 
+    // * Cables waiting to pay for a load
+    private final CableSlotContainer cables = new CableSlotContainer(this);
+
     // --- KEY/SYMBOL SETUP --- //
     private static final String CABLE_NETWORK_KEY = "CableNetwork";
     private static final String BOUNDED_SNAPSHOT_KEY = "BoundedSnapshot";
@@ -69,6 +78,9 @@ public class NetworkBackupDriveBlockEntity extends BlockEntity
     private static final String REGION_OFFSET_KEY = "RegionOffset";
     private static final String REGION_SIZE_KEY = "RegionSize";
     private static final String REGION_ROTATION_KEY = "RegionRotation";
+    private static final String CABLES_KEY = "Cables";
+    private static final String CABLES_ITEM_KEY = "Item";
+    private static final String CABLES_COUNT_KEY = "Count";
 
     private static final BlockPos DEFAULT_REGION_SIZE = new BlockPos(1, 1, 1);
     private static final int RESTORE_RETRY_INTERVAL = 20;
@@ -86,6 +98,10 @@ public class NetworkBackupDriveBlockEntity extends BlockEntity
         final SubLevelSchematicSerializationContext context = SubLevelSchematicSerializationContext.getCurrentContext();
 
         writeRegionData(tag, context);
+
+        if (context == null) {
+            writeCables(tag, registries);
+        }
     }
     //#endregion
 
@@ -94,6 +110,7 @@ public class NetworkBackupDriveBlockEntity extends BlockEntity
     protected void loadAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         readRegionData(tag);
+        readCables(tag, registries);
 
 
 
@@ -413,6 +430,85 @@ public class NetworkBackupDriveBlockEntity extends BlockEntity
     }
     //#endregion
 
+    //#region // --- CABLE SLOT --- //
+    public Container getCableContainer() {
+        return this.cables;
+    }
+
+    public static int cableCapacity() {
+        try {
+            return CableConfig.CONFIG.backupDriveCableCapacity.get();
+        } catch (final IllegalStateException notLoaded) {
+            return CableConfig.CONFIG.backupDriveCableCapacity.getDefault();
+        }
+    }
+
+    public void dropCables() {
+        if (this.level != null && !this.cables.isEmpty()) {
+            Containers.dropContents(this.level, this.worldPosition, this.cables);
+        }
+    }
+
+    // * Item and count are kept apart
+    private void writeCables(final CompoundTag tag, final HolderLookup.Provider registries) {
+        final ItemStack stack = this.cables.getItem(0);
+        if (stack.isEmpty()) {
+            return;
+        }
+
+        final CompoundTag stored = new CompoundTag();
+        stored.put(CABLES_ITEM_KEY, stack.copyWithCount(1).save(registries));
+        stored.putInt(CABLES_COUNT_KEY, stack.getCount());
+        tag.put(CABLES_KEY, stored);
+    }
+
+    private void readCables(final CompoundTag tag, final HolderLookup.Provider registries) {
+        if (!tag.contains(CABLES_KEY, Tag.TAG_COMPOUND)) {
+            this.cables.setItemSilently(ItemStack.EMPTY);
+            return;
+        }
+
+        final CompoundTag stored = tag.getCompound(CABLES_KEY);
+        final ItemStack stack = ItemStack.parseOptional(registries, stored.getCompound(CABLES_ITEM_KEY));
+        final int count = stored.getInt(CABLES_COUNT_KEY);
+        this.cables.setItemSilently(stack.isEmpty() || count <= 0 ? ItemStack.EMPTY : stack.copyWithCount(count));
+    }
+
+    private static final class CableSlotContainer extends SimpleContainer {
+        private final NetworkBackupDriveBlockEntity drive;
+
+        private CableSlotContainer(final NetworkBackupDriveBlockEntity drive) {
+            super(1);
+            this.drive = drive;
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return cableCapacity();
+        }
+
+        @Override
+        public int getMaxStackSize(final ItemStack stack) {
+            return cableCapacity();
+        }
+
+        @Override
+        public boolean canPlaceItem(final int slot, final ItemStack stack) {
+            return stack.is(CableItems.CABLE.get());
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            this.drive.setChanged();
+        }
+
+        private void setItemSilently(final ItemStack stack) {
+            getItems().set(0, stack);
+        }
+    }
+    //#endregion
+
     //#region // --- BOUNDED SAVE --- //
     public void writeToItem(final ItemStack stack, final HolderLookup.Provider registries) {
         if (this.boundedSnapshot == null) {
@@ -420,7 +516,13 @@ public class NetworkBackupDriveBlockEntity extends BlockEntity
         }
 
         saveToItem(stack, registries);
+
+        final CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        if (data != null && data.contains(CABLES_KEY)) {
+            stack.set(DataComponents.BLOCK_ENTITY_DATA, data.update(tag -> tag.remove(CABLES_KEY)));
+        }
     }
+
 
     // * One cable per stored connection
     public int getPendingConnectionCount() {

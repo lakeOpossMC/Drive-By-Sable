@@ -15,6 +15,7 @@ public class CableConfig {
     //#region // --- UNGROUPED --- //
     public final ModConfigSpec.BooleanValue shouldConsumeCables;
     public final ModConfigSpec.BooleanValue allowCableDisconnect;
+    public final ModConfigSpec.IntValue backupDriveCableCapacity;
     //#endregion
 
     //#region // --- NETWORK CONSTRAINTS --- //
@@ -77,6 +78,15 @@ public class CableConfig {
                 )
                 .translation("drivebysable.config.allowCableDisconnect")
                 .define("allowCableDisconnect", false);
+
+        backupDriveCableCapacity = builder
+                .comment(
+                        "How many Cables a Backup Drive's cable slot can hold.",
+                        "A save needs one Cable per connection to load, so this is also the most",
+                        "connections a single drive can load in survival."
+                )
+                .translation("drivebysable.config.backupDriveCableCapacity")
+                .defineInRange("backupDriveCableCapacity", 1024, 64, 65536);
 
         //#region // --- NETWORK CONSTRAINTS --- //
         builder

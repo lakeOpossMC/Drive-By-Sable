@@ -10,6 +10,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
 import edn.lakeopossmc.drivebysable.CableConfig;
+import java.util.Optional;
 
 // --- BACKUP DRIVE MENU --- //
 public class BackupDriveMenu extends AbstractContainerMenu {
@@ -74,20 +76,50 @@ public class BackupDriveMenu extends AbstractContainerMenu {
                 ? backupDrive
                 : null;
 
-        this.cableContainer = new SimpleContainer(1);
+        this.cableContainer = !level.isClientSide() && this.drive != null
+                ? this.drive.getCableContainer()
+                : new SimpleContainer(1) {
+            @Override
+            public int getMaxStackSize() {
+                return NetworkBackupDriveBlockEntity.cableCapacity();
+            }
+
+            @Override
+            public int getMaxStackSize(final ItemStack stack) {
+                return NetworkBackupDriveBlockEntity.cableCapacity();
+            }
+        };
 
         final Player owner = playerInventory.player;
 
         addSlot(new Slot(this.cableContainer, 0, 178, 61) {
             @Override
             public boolean mayPlace(final ItemStack stack) {
-                return isActive() && stack.is(CableItems.CABLE.get());
+                final ItemStack held = getItem();
+                return isActive() && stack.is(CableItems.CABLE.get())
+                        && (held.isEmpty() || ItemStack.isSameItemSameComponents(held, stack));
             }
 
             // * Hidden when a load would not charge anything
             @Override
             public boolean isActive() {
-                return cablesRequired(owner);
+                return cablesRequired(owner) || hasItem();
+            }
+
+            @Override
+            public int getMaxStackSize() {
+                return NetworkBackupDriveBlockEntity.cableCapacity();
+            }
+
+            @Override
+            public int getMaxStackSize(final ItemStack stack) {
+                return NetworkBackupDriveBlockEntity.cableCapacity();
+            }
+
+            // * Taken out one normal stack at a time
+            @Override
+            public Optional<ItemStack> tryRemove(final int count, final int decrement, final Player player) {
+                return super.tryRemove(Math.min(count, getItem().getMaxStackSize()), decrement, player);
             }
         });
 
@@ -211,17 +243,21 @@ public class BackupDriveMenu extends AbstractContainerMenu {
         return original;
     }
 
-    // * Give the cables back
+    // * Prevent hotbar swaps from moving oversized stacks
     @Override
-    public void removed(final Player player) {
-        super.removed(player);
-        if (!player.level().isClientSide()) {
-            clearContainer(player, cableContainer);
+    public void clicked(final int slotId, final int button, final ClickType clickType, final Player player) {
+        if (clickType == ClickType.SWAP && slotId == CABLE_SLOT) {
+            final ItemStack cables = getCableStack();
+            if (cables.getCount() > cables.getMaxStackSize()) {
+                return;
+            }
         }
+        super.clicked(slotId, button, clickType, player);
     }
 
     @Override
     public boolean stillValid(final Player player) {
-        return player.level().getBlockEntity(drivePos) instanceof NetworkBackupDriveBlockEntity;
+        return player.level().getBlockEntity(drivePos) instanceof NetworkBackupDriveBlockEntity drive
+                && (this.drive == null || drive == this.drive);
     }
 }

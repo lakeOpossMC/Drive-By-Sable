@@ -117,6 +117,10 @@ public class NetworkBackupDriveBlock extends Block implements EntityBlock, Speci
         if (!state.is(newState.getBlock()) && level instanceof final ServerLevel serverLevel
                 && !CableNetworkManager.isPendingAssembly(serverLevel, pos)) {
             CableNetworkManager.get(serverLevel).removeAllFromSourceInternal(null, serverLevel, pos);
+
+            if (serverLevel.getBlockEntity(pos) instanceof final NetworkBackupDriveBlockEntity drive) {
+                drive.dropCables();
+            }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
