@@ -359,6 +359,7 @@
   "drivebysable.config.extensions": "Расширения",
   "drivebysable.config.shouldConsumeCables": "Расходовать кабели",
   "drivebysable.config.allowCableDisconnect": "Разрешить отключение кабелем",
+  "drivebysable.config.backupDriveCableCapacity": "Вместимость кабелей резервного накопителя",
   "drivebysable.config.rangeLimitEnforced": "Ограничение радиуса включено",
   "drivebysable.config.forbidCrossLevelConnections": "Запретить межуровневые соединения",
   "drivebysable.config.allowCrossLevelConnectionSaving": "Разрешить сохранение межуровневых соединений",

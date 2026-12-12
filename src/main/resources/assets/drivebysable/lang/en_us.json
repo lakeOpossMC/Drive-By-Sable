@@ -359,6 +359,7 @@
   "drivebysable.config.extensions": "Extensions",
   "drivebysable.config.shouldConsumeCables": "Should Consume Cables",
   "drivebysable.config.allowCableDisconnect": "Allow Cable Disconnect",
+  "drivebysable.config.backupDriveCableCapacity": "Backup Drive Cable Capacity",
   "drivebysable.config.rangeLimitEnforced": "Range Limit Enforced",
   "drivebysable.config.forbidCrossLevelConnections": "Forbid Cross-Level Connections",
   "drivebysable.config.allowCrossLevelConnectionSaving": "Allow Cross-Level Connection Saving",

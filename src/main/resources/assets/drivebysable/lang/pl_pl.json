@@ -359,6 +359,7 @@
   "drivebysable.config.extensions": "Rozszerzenia",
   "drivebysable.config.shouldConsumeCables": "Zużywanie Kabli",
   "drivebysable.config.allowCableDisconnect": "Zezwól na Odłączanie Kablem",
+  "drivebysable.config.backupDriveCableCapacity": "Pojemność Kabli Dysku Kopii Zapasowej",
   "drivebysable.config.rangeLimitEnforced": "Wymuszony Limit Zasięgu",
   "drivebysable.config.forbidCrossLevelConnections": "Zablokuj Połączenia Międzypoziomowe",
   "drivebysable.config.allowCrossLevelConnectionSaving": "Zezwalaj na zapisywanie połączeń międzypoziomowych",

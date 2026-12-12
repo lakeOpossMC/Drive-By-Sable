@@ -359,6 +359,7 @@
   "drivebysable.config.extensions": "扩展",
   "drivebysable.config.shouldConsumeCables": "消耗电缆",
   "drivebysable.config.allowCableDisconnect": "允许电缆断开连接",
+  "drivebysable.config.backupDriveCableCapacity": "备份驱动器电缆容量",
   "drivebysable.config.rangeLimitEnforced": "启用范围限制",
   "drivebysable.config.forbidCrossLevelConnections": "禁止跨层级连接",
   "drivebysable.config.allowCrossLevelConnectionSaving": "允许保存跨层级连接",
