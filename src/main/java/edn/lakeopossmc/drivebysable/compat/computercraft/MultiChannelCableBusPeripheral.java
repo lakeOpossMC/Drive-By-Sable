@@ -15,7 +15,7 @@ import edn.lakeopossmc.drivebysable.blocks.MultiChannelCableBusBlockEntity;
 // --- COMPUTER CRAFT API FOR THE MULTI CHANNEL CABLE BUS --- //
 // * Lives in the compat package so nothing outside it names a CC type
 public final class MultiChannelCableBusPeripheral implements IDynamicPeripheral {
-    private static final String[] METHODS = {
+    private static final String[] OWN_METHODS = {
             "getChannelCount",
             "setChannel",
             "getChannel",
@@ -34,6 +34,8 @@ public final class MultiChannelCableBusPeripheral implements IDynamicPeripheral 
             "isIntercepted",
             "setInterceptAll"
     };
+
+    private static final String[] METHODS = BusFrequencyLua.append(OWN_METHODS);
 
     // * Event raised on every incoming signal: channel, value, whether claimed
     public static final String INPUT_EVENT = "cable_bus_input";
@@ -88,7 +90,12 @@ public final class MultiChannelCableBusPeripheral implements IDynamicPeripheral 
             case 14 -> setIntercept(context, arguments);
             case 15 -> MethodResult.of(owner.isIntercepted(readChannel(arguments)));
             case 16 -> setInterceptAll(context, arguments);
-            default -> throw new LuaException("Unknown peripheral method index: " + method);
+            default -> {
+                if (method >= OWN_METHODS.length && method < METHODS.length) {
+                    yield BusFrequencyLua.call(owner, context, method - OWN_METHODS.length, arguments);
+                }
+                throw new LuaException("Unknown peripheral method index: " + method);
+            }
         };
     }
 

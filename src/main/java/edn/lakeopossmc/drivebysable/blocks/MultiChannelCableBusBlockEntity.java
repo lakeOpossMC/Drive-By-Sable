@@ -1,9 +1,13 @@
 package edn.lakeopossmc.drivebysable.blocks;
 
 import edn.lakeopossmc.drivebysable.CableBlockEntities;
+import edn.lakeopossmc.drivebysable.cable.BusFrequencies;
+import edn.lakeopossmc.drivebysable.cable.BusLinkFrequency;
 import edn.lakeopossmc.drivebysable.cable.CableNetworkManager;
+import edn.lakeopossmc.drivebysable.cable.FrequencyLinkedBus;
 import edn.lakeopossmc.drivebysable.cable.graph.CableNetworkNode.CableNetworkSink;
 import edn.lakeopossmc.drivebysable.compat.computercraft.ComputerCraftCompat;
+import edn.lakeopossmc.drivebysable.network.BusFrequencySyncPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -19,7 +23,7 @@ import java.util.Map;
 import java.util.Set;
 
 // --- HOLDS AND PUBLISHES THE BUS HUNDRED CHANNEL VALUES --- //
-public final class MultiChannelCableBusBlockEntity extends BlockEntity {
+public final class MultiChannelCableBusBlockEntity extends BlockEntity implements FrequencyLinkedBus {
     private static final String OUTPUTS_NBT_KEY = "Outputs";
     private static final String INPUTS_NBT_KEY = "BridgedInputs";
     private static final String INTERCEPTED_NBT_KEY = "Intercepted";
@@ -33,6 +37,8 @@ public final class MultiChannelCableBusBlockEntity extends BlockEntity {
 
     // * Channels a computer has claimed
     private final boolean[] intercepted = new boolean[MultiChannelCableBusBlock.CHANNEL_COUNT];
+
+    private final BusLinkFrequency linkFrequency = new BusLinkFrequency(MultiChannelCableBusBlock.CHANNEL_COUNT);
 
     private boolean publishing;
 
@@ -68,7 +74,8 @@ public final class MultiChannelCableBusBlockEntity extends BlockEntity {
             return configured;
         }
 
-        return Math.max(configured, Byte.toUnsignedInt(this.inputs[channel - 1]));
+        return Math.max(Math.max(configured, Byte.toUnsignedInt(this.inputs[channel - 1])),
+                this.linkFrequency.linked(channel));
     }
 
     public synchronized boolean isIntercepted(final int channel) {
@@ -187,6 +194,7 @@ public final class MultiChannelCableBusBlockEntity extends BlockEntity {
         status.put("configuredOutput", getChannel(channel));
         // * What a cable is feeding into this channel, if anything
         status.put("bridgedInput", getBridgedInput(channel));
+        status.put("linkedInput", this.linkFrequency.linked(channel));
         status.put("intercepted", isIntercepted(channel));
         status.put("effectiveOutput", getEffectiveChannel(channel));
 
@@ -236,6 +244,50 @@ public final class MultiChannelCableBusBlockEntity extends BlockEntity {
     }
     //#endregion
 
+    //#region // --- FREQUENCY LINK --- //
+    @Override
+    public BusLinkFrequency linkFrequency() {
+        return this.linkFrequency;
+    }
+
+    @Override
+    public synchronized int ownChannel(final int channel) {
+        final int configured = Byte.toUnsignedInt(this.outputs[channel - 1]);
+        if (this.intercepted[channel - 1]) {
+            return configured;
+        }
+        return Math.max(configured, Byte.toUnsignedInt(this.inputs[channel - 1]));
+    }
+
+    @Override
+    public void applyLinked(final int channel, final int value) {
+        if (this.linkFrequency.setLinked(channel, value)) {
+            publish(channel, getEffectiveChannel(channel), false);
+        }
+    }
+
+    @Override
+    public void linkChanged() {
+        setChanged();
+        if (this.level != null && !this.level.isClientSide()) {
+            BusFrequencies.updateRegistration(this.level, this.worldPosition, this);
+            BusFrequencySyncPacket.send(this.level, this.worldPosition, this);
+        }
+    }
+
+    public void tickLink() {
+        if (this.level == null || this.level.isClientSide()
+                || !this.linkFrequency.refreshDue(BusFrequencies.REFRESH_INTERVAL)) {
+            return;
+        }
+        setLinkPowered(this.level.hasNeighborSignal(this.worldPosition));
+        BusFrequencies.updateRegistration(this.level, this.worldPosition, this);
+        if (this.linkFrequency.registered() != null) {
+            BusFrequencies.pull(this.level, this.worldPosition, this);
+        }
+    }
+    //#endregion
+
     //#region // --- LIFECYCLE --- //
     // * The contributed version used onLoad, which 1.21.1 does not have
     // * clearRemoved is the hook that runs when the block entity joins a level
@@ -251,6 +303,9 @@ public final class MultiChannelCableBusBlockEntity extends BlockEntity {
 
     // * Called from the tick queue, once the level is actually running
     public void publishAllNow() {
+        if (this.level != null && !this.level.isClientSide()) {
+            BusFrequencies.updateRegistration(this.level, this.worldPosition, this);
+        }
         publishAll();
     }
 
@@ -264,7 +319,11 @@ public final class MultiChannelCableBusBlockEntity extends BlockEntity {
     // * which hangs the save under threaded chunk mods like C2ME
     @Override
     public void setRemoved() {
-        if (this.level != null && !this.level.isClientSide() && !this.unloading && canWriteNow()) {
+        final boolean canWrite = this.level != null && !this.level.isClientSide() && !this.unloading && canWriteNow();
+        if (this.level != null && !this.level.isClientSide()) {
+            BusFrequencies.leave(this.level, this.worldPosition, this, canWrite);
+        }
+        if (canWrite) {
             for (int channel = 1; channel <= this.outputs.length; channel++) {
                 CableNetworkManager.trySetSignalAt(
                         this.level, this.worldPosition, Integer.toString(channel), 0);
@@ -293,6 +352,7 @@ public final class MultiChannelCableBusBlockEntity extends BlockEntity {
             claimed[i] = (byte) (this.intercepted[i] ? 1 : 0);
         }
         tag.putByteArray(INTERCEPTED_NBT_KEY, claimed);
+        this.linkFrequency.write(tag, registries);
     }
 
     @Override
@@ -306,10 +366,28 @@ public final class MultiChannelCableBusBlockEntity extends BlockEntity {
         for (int i = 0; i < this.intercepted.length; i++) {
             this.intercepted[i] = i < claimed.length && claimed[i] != 0;
         }
+        this.linkFrequency.read(tag, registries);
+    }
+
+    // * Only the frequency items reach the client, for the slots
+    @Override
+    public CompoundTag getUpdateTag(final HolderLookup.Provider registries) {
+        final CompoundTag tag = new CompoundTag();
+        this.linkFrequency.write(tag, registries);
+        return tag;
+    }
+
+    @Override
+    public void handleUpdateTag(final CompoundTag tag, final HolderLookup.Provider registries) {
+        this.linkFrequency.read(tag, registries);
     }
     //#endregion
 
     private void publish(final int channel, final int power) {
+        publish(channel, power, true);
+    }
+
+    private void publish(final int channel, final int power, final boolean share) {
         if (this.level == null || this.level.isClientSide() || this.publishing) {
             return;
         }
@@ -320,6 +398,9 @@ public final class MultiChannelCableBusBlockEntity extends BlockEntity {
                     this.level, this.worldPosition, Integer.toString(channel), power);
         } finally {
             this.publishing = false;
+        }
+        if (share) {
+            BusFrequencies.ownChanged(this.level, this.worldPosition, this.linkFrequency.registered(), channel);
         }
     }
 
@@ -334,6 +415,7 @@ public final class MultiChannelCableBusBlockEntity extends BlockEntity {
         } finally {
             this.publishing = false;
         }
+        BusFrequencies.refreshGroup(this.level, this.linkFrequency.registered());
     }
 
     private void publishAllChannels() {

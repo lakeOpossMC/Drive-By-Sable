@@ -11,7 +11,11 @@ import edn.lakeopossmc.drivebysable.compat.computercraft.ComputerCraftCompat;
 import edn.lakeopossmc.drivebysable.client.NavigationTargetClientState;
 import edn.lakeopossmc.drivebysable.network.NavigationTargetSyncPacket;
 import edn.lakeopossmc.drivebysable.network.SensorBusSettingsSyncPacket;
+import edn.lakeopossmc.drivebysable.cable.BusFrequencies;
+import edn.lakeopossmc.drivebysable.cable.BusLinkFrequency;
 import edn.lakeopossmc.drivebysable.cable.CableNetworkManager;
+import edn.lakeopossmc.drivebysable.cable.FrequencyLinkedBus;
+import edn.lakeopossmc.drivebysable.network.BusFrequencySyncPacket;
 import net.createmod.catnip.animation.LerpedFloat;
 import net.createmod.catnip.animation.LerpedFloat.Chaser;
 import net.createmod.catnip.math.VecHelper;
@@ -47,7 +51,7 @@ import java.util.Map;
 // * Stores all sensor data, also handles what gets sent to goggle display
 // * Some comments written before the port are left behind so I can understand stuff
 public final class IntegratedSensorBusBlockEntity extends BlockEntity
-        implements PartialSafeNBT, IHaveGoggleInformation {
+        implements PartialSafeNBT, IHaveGoggleInformation, FrequencyLinkedBus {
     private static final double RAD_TO_DEG = 180.0 / Math.PI;
     private static final String OUTPUTS_NBT_KEY = "DbwOutputs";
     private static final String INPUTS_NBT_KEY = "BridgedInputs";
@@ -113,6 +117,8 @@ public final class IntegratedSensorBusBlockEntity extends BlockEntity
     private final boolean[] intercepted = new boolean[IntegratedSensorBusBlock.CHANNEL_COUNT];
 
     private boolean publishing;
+
+    private final BusLinkFrequency linkFrequency = new BusLinkFrequency(IntegratedSensorBusBlock.CHANNEL_COUNT);
 
     //#region // --- TELEMETRY CHANNEL SETTINGS --- //
     private int maxSpeed = MAX_SPEED_DEFAULT;
@@ -428,8 +434,54 @@ public final class IntegratedSensorBusBlockEntity extends BlockEntity
         if (intercepted[channel - 1]) {
             return configured;
         }
+        return Math.max(Math.max(configured, Byte.toUnsignedInt(inputs[channel - 1])),
+                linkFrequency.linked(channel));
+    }
+
+    //#region // --- FREQUENCY LINK --- //
+    @Override
+    public BusLinkFrequency linkFrequency() {
+        return linkFrequency;
+    }
+
+    @Override
+    public synchronized int ownChannel(int channel) {
+        int configured = Byte.toUnsignedInt(outputs[channel - 1]);
+        if (intercepted[channel - 1]) {
+            return configured;
+        }
         return Math.max(configured, Byte.toUnsignedInt(inputs[channel - 1]));
     }
+
+    @Override
+    public void applyLinked(int channel, int value) {
+        if (linkFrequency.setLinked(channel, value)) {
+            publish(channel, getEffectiveChannel(channel), false);
+        }
+    }
+
+    @Override
+    public void linkChanged() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            BusFrequencies.updateRegistration(level, worldPosition, this);
+            BusFrequencySyncPacket.send(level, worldPosition, this);
+        }
+    }
+
+    // * Picks up range changes and partners loading in
+    public void tickLink() {
+        if (level == null || level.isClientSide() || flightReadsBlocked
+                || !linkFrequency.refreshDue(BusFrequencies.REFRESH_INTERVAL)) {
+            return;
+        }
+        setLinkPowered(level.hasNeighborSignal(worldPosition));
+        BusFrequencies.updateRegistration(level, worldPosition, this);
+        if (linkFrequency.registered() != null) {
+            BusFrequencies.pull(level, worldPosition, this);
+        }
+    }
+    //#endregion
 
     public synchronized int getBridgedInput(int channel) {
         validateChannel(channel);
@@ -782,6 +834,9 @@ public final class IntegratedSensorBusBlockEntity extends BlockEntity
 
     // * Called from the tick queue, once the level is actually running
     public void publishAllNow() {
+        if (level != null && !level.isClientSide() && !flightReadsBlocked) {
+            BusFrequencies.updateRegistration(level, worldPosition, this);
+        }
         publishAllChannels();
     }
 
@@ -797,6 +852,10 @@ public final class IntegratedSensorBusBlockEntity extends BlockEntity
         synchronized (this) {
             flightReadsBlocked = true;
             resetFlightRuntimeState();
+        }
+        // * Registry only, the rest of the group catches up on its next refresh
+        if (level != null && !level.isClientSide()) {
+            BusFrequencies.leave(level, worldPosition, this, false);
         }
         super.setRemoved();
     }
@@ -1440,6 +1499,11 @@ public final class IntegratedSensorBusBlockEntity extends BlockEntity
     //#endregion
 
     private void publish(int channel, int power) {
+        publish(channel, power, true);
+    }
+
+    // * Values heard are never sent back out
+    private void publish(int channel, int power, boolean share) {
         if (level == null || level.isClientSide || flightReadsBlocked || isRemoved() || publishing) {
             return;
         }
@@ -1449,6 +1513,9 @@ public final class IntegratedSensorBusBlockEntity extends BlockEntity
             tryPublish(channel, power);
         } finally {
             publishing = false;
+        }
+        if (share) {
+            BusFrequencies.ownChanged(level, worldPosition, linkFrequency.registered(), channel);
         }
     }
 
@@ -1462,6 +1529,9 @@ public final class IntegratedSensorBusBlockEntity extends BlockEntity
                     break;
                 }
             }
+        }
+        if (!flightReadsBlocked) {
+            BusFrequencies.refreshGroup(level, linkFrequency.registered());
         }
     }
 
@@ -1837,6 +1907,7 @@ public final class IntegratedSensorBusBlockEntity extends BlockEntity
             claimed[index] = (byte) (intercepted[index] ? 1 : 0);
         }
         tag.putByteArray(INTERCEPTED_NBT_KEY, claimed);
+        linkFrequency.write(tag, registries);
 
         tag.putInt(MAX_SPEED_NBT_KEY, maxSpeed);
         tag.putInt(MAX_ANGLE_NBT_KEY, maxAngle);
@@ -1895,6 +1966,7 @@ public final class IntegratedSensorBusBlockEntity extends BlockEntity
         for (int index = 0; index < intercepted.length; index++) {
             intercepted[index] = index < claimed.length && claimed[index] != 0;
         }
+        linkFrequency.read(tag, registries);
     }
 
     private synchronized void writeTargetData(CompoundTag tag) {
@@ -1934,6 +2006,7 @@ public final class IntegratedSensorBusBlockEntity extends BlockEntity
         tag.putBoolean(ALTITUDE_ENABLED_NBT_KEY, altitudeEnabled);
         tag.putBoolean(SETTINGS_LOCKED_NBT_KEY, settingsLocked);
         tag.putBoolean(LOCAL_FRAME_NBT_KEY, localFrame);
+        linkFrequency.write(tag, registries);
         return tag;
     }
 

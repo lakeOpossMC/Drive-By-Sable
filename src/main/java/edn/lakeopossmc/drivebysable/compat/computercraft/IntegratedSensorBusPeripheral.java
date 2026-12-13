@@ -25,7 +25,7 @@ public final class IntegratedSensorBusPeripheral implements IDynamicPeripheral {
             "gimbal_sensor"
     );
 
-    private static final String[] METHODS = {
+    private static final String[] OWN_METHODS = {
             // Stock Simulated sensor-compatible names.
             "getHeight",                    // 0
             "getAirPressure",               // 1
@@ -121,6 +121,8 @@ public final class IntegratedSensorBusPeripheral implements IDynamicPeripheral {
             "isSettingsLocked",             // 75
             "setSettingsLocked"             // 76
     };
+
+    private static final String[] METHODS = BusFrequencyLua.append(OWN_METHODS);
 
     // * Event raised on every incoming signal: channel, value, whether claimed
     public static final String INPUT_EVENT = "sensor_bus_input";
@@ -279,7 +281,12 @@ public final class IntegratedSensorBusPeripheral implements IDynamicPeripheral {
             case 74 -> setGroup(context, arguments, Group.ALTITUDE);
             case 75 -> MethodResult.of(owner.isSettingsLocked());
             case 76 -> setLocked(context, arguments);
-            default -> throw new LuaException("Unknown peripheral method index: " + method);
+            default -> {
+                if (method >= OWN_METHODS.length && method < METHODS.length) {
+                    yield BusFrequencyLua.call(owner, context, method - OWN_METHODS.length, arguments);
+                }
+                throw new LuaException("Unknown peripheral method index: " + method);
+            }
         };
     }
 

@@ -17,6 +17,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import edn.lakeopossmc.drivebysable.client.render.CableBusRenderer;
 import edn.lakeopossmc.drivebysable.client.render.CableHubBulbRenderer;
 import edn.lakeopossmc.drivebysable.client.render.CableHubPartialModels;
 import edn.lakeopossmc.drivebysable.client.render.CableTypewriterHubRenderer;
@@ -46,6 +47,11 @@ public final class ClientCableEvents {
         event.registerBlockEntityRenderer(
                 CableBlockEntities.INTEGRATED_SENSOR_BUS.get(),
                 IntegratedSensorBusRenderer::new);
+
+        // * Frequency items on the Cable Bus
+        event.registerBlockEntityRenderer(
+                CableBlockEntities.MULTI_CHANNEL_CABLE_BUS.get(),
+                CableBusRenderer::new);
 
         // * Bulb blink on the hubs that have one
         CableHubPartialModels.load();

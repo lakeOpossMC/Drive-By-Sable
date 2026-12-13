@@ -2,6 +2,7 @@ package edn.lakeopossmc.drivebysable.blocks;
 
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import edn.lakeopossmc.drivebysable.cable.FrequencyLinkedBus;
 import edn.lakeopossmc.drivebysable.cable.ModuleSinkTarget;
 import edn.lakeopossmc.drivebysable.cable.MultiChannelCableSource;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,8 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -75,6 +78,38 @@ public final class MultiChannelCableBusBlock extends BaseEntityBlock
     @Override
     public BlockEntity newBlockEntity(final BlockPos pos, final BlockState state) {
         return new MultiChannelCableBusBlockEntity(pos, state);
+    }
+
+    // * Server only, keeps the frequency link current
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            final Level level,
+            final BlockState state,
+            final BlockEntityType<T> type
+    ) {
+        if (level.isClientSide()) {
+            return null;
+        }
+        return (tickLevel, pos, tickState, blockEntity) -> {
+            if (blockEntity instanceof final MultiChannelCableBusBlockEntity bus) {
+                bus.tickLink();
+            }
+        };
+    }
+
+    @Override
+    protected void neighborChanged(
+            final BlockState state,
+            final Level level,
+            final BlockPos pos,
+            final Block neighborBlock,
+            final BlockPos neighborPos,
+            final boolean movedByPiston
+    ) {
+        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof final FrequencyLinkedBus bus) {
+            bus.setLinkPowered(level.hasNeighborSignal(pos));
+        }
     }
 
     @Override

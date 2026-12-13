@@ -3,6 +3,7 @@ package edn.lakeopossmc.drivebysable.blocks;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import edn.lakeopossmc.drivebysable.cable.ChannelGroupedCableSource;
+import edn.lakeopossmc.drivebysable.cable.FrequencyLinkedBus;
 import edn.lakeopossmc.drivebysable.cable.ModuleSinkTarget;
 import edn.lakeopossmc.drivebysable.cable.MultiChannelCableSource;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import edn.lakeopossmc.drivebysable.menu.IntegratedSensorBusMenu;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.RenderShape;
@@ -110,6 +112,7 @@ public final class IntegratedSensorBusBlock extends BaseEntityBlock
             if (blockEntity instanceof IntegratedSensorBusBlockEntity sensor) {
                 sensor.tickTelemetry();
                 sensor.tickChannelLight();
+                sensor.tickLink();
             }
         };
     }
@@ -161,6 +164,22 @@ public final class IntegratedSensorBusBlock extends BaseEntityBlock
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new IntegratedSensorBusBlockEntity(pos, state);
+    }
+
+    // * Redstone on the block itself switches the frequency link off
+    @Override
+    protected void neighborChanged(
+            final BlockState state,
+            final net.minecraft.world.level.Level level,
+            final BlockPos pos,
+            final Block neighborBlock,
+            final BlockPos neighborPos,
+            final boolean movedByPiston
+    ) {
+        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof final FrequencyLinkedBus bus) {
+            bus.setLinkPowered(level.hasNeighborSignal(pos));
+        }
     }
 
     @Override

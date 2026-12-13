@@ -31,6 +31,7 @@ public final class CablePackets {
                 .playToServer(CableSelectionStatePacket.TYPE, CableSelectionStatePacket.STREAM_CODEC, CableSelectionStatePacket::handle)
                 .playToServer(CableSelectionMarkPacket.TYPE, CableSelectionMarkPacket.STREAM_CODEC, CableSelectionMarkPacket::handle)
                 .playToClient(SensorBusSettingsSyncPacket.TYPE, SensorBusSettingsSyncPacket.STREAM_CODEC, SensorBusSettingsSyncPacket::handle)
+                .playToClient(BusFrequencySyncPacket.TYPE, BusFrequencySyncPacket.STREAM_CODEC, BusFrequencySyncPacket::handle)
                 .playToServer(CableTypewriterHubKeyPacket.TYPE, CableTypewriterHubKeyPacket.STREAM_CODEC, CableTypewriterHubKeyPacket::handle)
                 .playToServer(MovementKeybindsPacket.TYPE, MovementKeybindsPacket.STREAM_CODEC, MovementKeybindsPacket::handle)
                 .playToServer(TweakedKeybindsPacket.TYPE, TweakedKeybindsPacket.STREAM_CODEC, TweakedKeybindsPacket::handle);
