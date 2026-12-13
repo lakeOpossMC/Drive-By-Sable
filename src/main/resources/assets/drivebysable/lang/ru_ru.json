@@ -144,6 +144,8 @@
   "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour1": "Принимает _внешний сигнал редстоуна_ и передаёт его по любому из своих каналов",
   "block.drivebysable.multi_channel_cable_bus.tooltip.condition2": "При выборе как источник",
   "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour2": "Отправляет сигнал по любому из своих _выходных каналов_, полученный от соответствующего _входного канала_.",
+  "block.drivebysable.multi_channel_cable_bus.tooltip.condition3": "Когда задана частота",
+  "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour3": "Делит свои нумерованные каналы _один к одному_ со всеми шинами на той же _частоте_. Подайте _сигнал редстоуна_ напрямую, чтобы остановить обмен сигналами _только для этой шины_.",
 
   "block.drivebysable.integrated_sensor_bus.tooltip.summary": "Более мощная версия _Многоканальной кабельной шины_. Содержит _13 дополнительных каналов_, повторяющих возможности различных типов _блоков-датчиков_.",
   "block.drivebysable.integrated_sensor_bus.tooltip.condition1": "При выборе как выход",
@@ -154,6 +156,8 @@
   "block.drivebysable.integrated_sensor_bus.tooltip.behaviour3": "Открывает ручной _интерфейс настройки_. _Максимальное_ и _минимальное_ значения используются для расчёта _выходных сигналов_.",
   "block.drivebysable.integrated_sensor_bus.tooltip.condition4": "В очках инженера",
   "block.drivebysable.integrated_sensor_bus.tooltip.behaviour4": "Показывает полезные _показания датчиков_.",
+  "block.drivebysable.integrated_sensor_bus.tooltip.condition5": "Когда задана частота",
+  "block.drivebysable.integrated_sensor_bus.tooltip.behaviour5": "Делит свои нумерованные каналы _один к одному_ со всеми шинами на той же _частоте_. Подайте _сигнал редстоуна_ напрямую, чтобы остановить обмен сигналами _только для этой шины_.",
 
   "drivebysable.ponder.tag.main": "Кабельные сети",
   "drivebysable.ponder.tag.main.description": "Редстоуновые сети, построенные на использовании кабелей.",

@@ -144,6 +144,8 @@
   "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour1": "Przyjmuje _zewnętrzny sygnał redstone_ i przekazuje go przez dowolny ze swoich kanałów",
   "block.drivebysable.multi_channel_cable_bus.tooltip.condition2": "Gdy wybrana jako Źródło",
   "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour2": "Wysyła sygnał na dowolnym ze swoich _Kanałów Wyjściowych_, przekazany z pasującego _Kanału Wejściowego_.",
+  "block.drivebysable.multi_channel_cable_bus.tooltip.condition3": "Gdy ustawiono Częstotliwość",
+  "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour3": "Dzieli swoje numerowane kanały _1 do 1_ z każdą Magistralą na tej samej _Częstotliwości_. Podaj _sygnał redstone_ bezpośrednio, aby zatrzymać dzielenie sygnałów _tylko dla tej Magistrali_.",
 
   "block.drivebysable.integrated_sensor_bus.tooltip.summary": "Mocniejsza wersja _Wielokanałowej Magistrali Kablowej_. Zawiera _13 dodatkowych kanałów_, które odpowiadają funkcjom różnych typów _bloków Czujników_.",
   "block.drivebysable.integrated_sensor_bus.tooltip.condition1": "Gdy wybrana jako Wyjście",
@@ -154,6 +156,8 @@
   "block.drivebysable.integrated_sensor_bus.tooltip.behaviour3": "Otwiera ręczny _Interfejs Konfiguracji_. Wartości _Maksymalna_ i _Minimalna_ służą do obliczania _sygnałów wyjściowych_.",
   "block.drivebysable.integrated_sensor_bus.tooltip.condition4": "Podczas noszenia Gogli",
   "block.drivebysable.integrated_sensor_bus.tooltip.behaviour4": "Wyświetla przydatne _dane odczytu Czujników_.",
+  "block.drivebysable.integrated_sensor_bus.tooltip.condition5": "Gdy ustawiono Częstotliwość",
+  "block.drivebysable.integrated_sensor_bus.tooltip.behaviour5": "Dzieli swoje numerowane kanały _1 do 1_ z każdą Magistralą na tej samej _Częstotliwości_. Podaj _sygnał redstone_ bezpośrednio, aby zatrzymać dzielenie sygnałów _tylko dla tej Magistrali_.",
 
   "drivebysable.ponder.tag.main": "Narzędzia Sieci Kablowej",
   "drivebysable.ponder.tag.main.description": "Sieciowanie redstone oparte na kablach, bez potrzeby częstotliwości",

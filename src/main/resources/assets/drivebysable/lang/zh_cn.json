@@ -144,6 +144,8 @@
   "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour1": "接收_外部红石信号_并通过其任意通道传递",
   "block.drivebysable.multi_channel_cable_bus.tooltip.condition2": "被选为源时",
   "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour2": "在其任意_输出通道_上发送来自匹配_输入通道_的信号。",
+  "block.drivebysable.multi_channel_cable_bus.tooltip.condition3": "设置频率后",
+  "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour3": "与相同_频率_上的所有总线_一对一_共享其编号通道。直接施加_红石信号_可停止_仅此总线_的信号共享。",
 
   "block.drivebysable.integrated_sensor_bus.tooltip.summary": "_多通道电缆总线_的强化版本。包含 _13 个额外通道_，对应各类_传感器方块_的功能。",
   "block.drivebysable.integrated_sensor_bus.tooltip.condition1": "被选为输出时",
@@ -154,6 +156,8 @@
   "block.drivebysable.integrated_sensor_bus.tooltip.behaviour3": "打开手动_配置界面_。_最大_与_最小_值用于计算_输出信号_。",
   "block.drivebysable.integrated_sensor_bus.tooltip.condition4": "佩戴护目镜时",
   "block.drivebysable.integrated_sensor_bus.tooltip.behaviour4": "显示有用的_传感器读数_。",
+  "block.drivebysable.integrated_sensor_bus.tooltip.condition5": "设置频率后",
+  "block.drivebysable.integrated_sensor_bus.tooltip.behaviour5": "与相同_频率_上的所有总线_一对一_共享其编号通道。直接施加_红石信号_可停止_仅此总线_的信号共享。",
 
   "drivebysable.ponder.tag.main": "电缆联网工具",
   "drivebysable.ponder.tag.main.description": "基于电缆的红石联网，无需频率",

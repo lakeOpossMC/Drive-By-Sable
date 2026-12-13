@@ -144,6 +144,8 @@
   "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour1": "Will take in an _external redstone signal_ and pass it through any of its channels",
   "block.drivebysable.multi_channel_cable_bus.tooltip.condition2": "When selected as a Source",
   "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour2": "Sends a signal out on any of its _Output channels_ that was passed in from matching _Input channel_.",
+  "block.drivebysable.multi_channel_cable_bus.tooltip.condition3": "When a Frequency is set",
+  "block.drivebysable.multi_channel_cable_bus.tooltip.behaviour3": "Shares its numbered channels _1-to-1_ with every Bus on the same _Frequency_. Apply _redstone power_ directly to stop signal sharing for _this Bus only_.",
 
   "block.drivebysable.integrated_sensor_bus.tooltip.summary": "A more powerful version of the _Multi-Channel Cable Bus_. Contains _13 extra channels_ that match the functionality of the various _Sensor block_ types.",
   "block.drivebysable.integrated_sensor_bus.tooltip.condition1": "When selected as a Output",
@@ -154,6 +156,8 @@
   "block.drivebysable.integrated_sensor_bus.tooltip.behaviour3": "Opens the manual _Configuration Interface_. _Maximum_ and _Minimum_ values are used for calculating _output signals_.",
   "block.drivebysable.integrated_sensor_bus.tooltip.condition4": "While wearing Goggles",
   "block.drivebysable.integrated_sensor_bus.tooltip.behaviour4": "Displays useful _Sensor readout data_.",
+  "block.drivebysable.integrated_sensor_bus.tooltip.condition5": "When a Frequency is set",
+  "block.drivebysable.integrated_sensor_bus.tooltip.behaviour5": "Shares its numbered channels _1-to-1_ with every Bus on the same _Frequency_. Apply _redstone power_ directly to stop signal sharing for _this Bus only_.",
 
   "drivebysable.ponder.tag.main": "Cable Networking Tools",
   "drivebysable.ponder.tag.main.description": "Cable-based redstone networking, no frequencies required",
