@@ -61,7 +61,11 @@ public class LinkedGearboxPowerLink extends LinkBehaviour {
         if (!newPosition) {
             return;
         }
-        signalCallback.accept(networkPower);
+        signalCallback.accept(isBlank() ? 0 : networkPower);
+    }
+
+    public boolean isBlank() {
+        return stack(true).isEmpty() && stack(false).isEmpty();
     }
 
     @Override
