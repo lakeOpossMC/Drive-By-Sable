@@ -16,12 +16,13 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class MixinSableTrackBlockEntity {
     // * Swap signal read used for physics
     @Redirect(
-        method = "sable$physicsTick",
+        method = "sable$physicsTick(Ldev/ryanhcode/sable/sublevel/ServerSubLevel;Ldev/ryanhcode/sable/api/physics/handle/RigidBodyHandle;D)V",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;getSignal(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I"
         ),
-        remap = false
+        remap = false,
+        require = 0
     )
     private int drivebysable$useCableForTrackPhysicsSignal(final Level level, final BlockPos pos, final Direction direction) {
         return CableRedstoneCompat.getSignalIncludingReverseCable(level, pos, direction);
@@ -29,12 +30,13 @@ public abstract class MixinSableTrackBlockEntity {
 
     // * Swap signal read used for visuals
     @Redirect(
-        method = "tick",
+        method = "tick()V",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;getSignal(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I"
         ),
-        remap = false
+        remap = false,
+        require = 0
     )
     private int drivebysable$useCableForTrackVisualSignal(final Level level, final BlockPos pos, final Direction direction) {
         return CableRedstoneCompat.getSignalIncludingReverseCable(level, pos, direction);
